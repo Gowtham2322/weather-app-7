@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Advanced Weather App — Upgraded</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root{
+      --glass-bg: rgba(255,255,255,0.16);
+      --glass-strong: rgba(255,255,255,0.9);
+      --card-radius: 18px;
+    }
+
+    /* page background */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: center/cover no-repeat url("https://i.postimg.cc/65HQtJSH/beautiful-mountains.jpg");
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      transition: background-image 0.6s ease, color 0.3s ease;
+    }
+
+    body.light { color: #111; }
+    body.dark { color: #fff; }
+
+    .app-container {
+      max-width: 1100px;
+      margin: 28px auto;
+      padding: 18px;
+      backdrop-filter: blur(0);
+    }
+
+    h1.app-title {
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-align: center;
+      margin-bottom: 18px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.25);
+    }
+
+    .controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .search-box { flex: 1; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: inherit;
+    }
+
+    .weather-card {
+      border-radius: var(--card-radius);
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px) saturate(120%);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 22px;
+      color: inherit;
+      box-shadow: 0 12px 35px rgba(0,0,0,0.25);
+      transition: transform 0.3s ease, background 0.3s ease;
+    }
+    .weather-card.hidden { display: none; }
+
+    .city-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    .city-name {
+      font-size: 1.6rem;
+      font-weight: 700;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    #icon { width: 92px; height: 92px; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .info-item { font-weight:600; font-size:0.98rem; }
+
+    .forecast-row { margin-top: 18px; display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; }
+    .forecast-card {
+      min-width:108px;
+      max-width:150px;
+      padding:12px;
+      border-radius:12px;
+      background: rgba(255,255,255,0.12);
+      backdrop-filter: blur(6px);
+      text-align:center;
+      box-shadow:0 8px 20px rgba(0,0,0,0.18);
+      transition: transform 0.3s ease;
+    }
+    .forecast-card:hover { transform: translateY(-5px); }
+    .forecast-card h6 { margin:4px 0; font-weight:700; }
+    .aqi-pill {
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      font-weight:700;
+      color:#fff;
+    }
+
+    /* BEAUTIFUL FULL-WIDTH ABOUT US SECTION */
+    .about-section {
+      position: relative;
+      width: 100%;
+      padding: 50px 20px;
+      margin-top: 50px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.18);
+      backdrop-filter: blur(12px) saturate(120%);
+      box-shadow: 0 12px 35px rgba(0,0,0,0.2);
+      text-align: center;
+      color: #fff;
+      animation: fadeIn 1s ease forwards;
+      overflow: hidden;
+    }
+    .about-section h2 {
+      font-size: 2.5rem;
+      font-weight: 900;
+      margin-bottom: 20px;
+      text-shadow: 0 2px 15px rgba(0,0,0,0.4);
+    }
+    .about-section p {
+      font-size: 1.1rem;
+      max-width: 900px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    footer {
+      margin-top: 40px;
+      text-align:center;
+      color: rgba(255,255,255,0.9);
+      font-weight: 500;
+      padding-bottom: 20px;
+    }
+
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: translateY(20px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width:720px) {
+      .info-grid { grid-template-columns: 1fr; }
+      .forecast-card { flex:1 1 48%; }
+      .about-section h2 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body class="light">
+
+  <div class="app-container">
+
+    <h1 class="app-title">Weather App</h1>
+
+    <div class="controls mb-3">
+      <input id="cityInput" class="form-control search-box" type="text" placeholder="Enter city name" />
+      <button id="searchBtn" class="btn btn-primary">Search</button>
+
+      <div class="d-flex align-items-center gap-2">
+        <button id="modeToggle" class="btn btn-ghost">Toggle Light</button>
+      </div>
+    </div>
+
+    <div id="loader" style="display:none; text-align:center;">
+      <div class="spinner-border text-light" role="status"></div>
+    </div>
+
+    <div id="weatherCard" class="weather-card hidden">
+      <div class="city-row">
+        <div class="city-name" id="cityName">City</div>
+      </div>
+
+      <div class="d-flex align-items-center justify-content-center gap-4 mt-3">
+        <img id="icon" src="" alt="weather icon">
+        <div>
+          <div id="temp" style="font-size:2.2rem; font-weight:800;"></div>
+          <div id="desc" style="text-transform:capitalize; margin-top:6px;"></div>
+        </div>
+      </div>
+
+      <div class="info-grid mt-3">
+        <div class="info-item"><b>Humidity:</b> <span id="humidity">--</span>%</div>
+        <div class="info-item"><b>Wind:</b> <span id="wind">--</span> m/s</div>
+        <div class="info-item"><b>Sunrise:</b> <span id="sunrise">--</span></div>
+        <div class="info-item"><b>Sunset:</b> <span id="sunset">--</span></div>
+      </div>
+
+      <div class="mt-3 d-flex justify-content-center align-items-center gap-3">
+        <div><b>AQI:</b> <span id="aqiText" class="aqi-pill">--</span></div>
+        <div><button id="toggleTempBtn" class="btn btn-outline-light btn-sm">°C / °F</button></div>
+      </div>
+
+      <div class="forecast-row" id="forecast"></div>
+    </div>
+
+    <!-- BEAUTIFUL ABOUT US SECTION -->
+    <div class="about-section">
+      <h2>About Us</h2>
+      <p>
+        Welcome to our Weather App 🌤️ — built to provide a simple, fast, and accurate local weather experience.
+        We show live temperature, humidity, wind speed, sunrise & sunset times, a 5-day forecast, and air quality data.
+        <br><br>
+        Our full-width, glass-effect design ensures a modern look and smooth experience. The information is reliable and updated using OpenWeather APIs.
+        <br><br>
+        Thank you for using our Weather App — stay safe and enjoy the weather in style!
+      </p>
+    </div>
+
+    <footer>
+      © 2025 Weather App — Designed by YAMUNA
+    </footer>
+
+  </div>
+
+<script>
+const apiKey = "7a2997298b5aad4876f11b48a285d8e7";
+
+const cityInput = document.getElementById('cityInput');
+const searchBtn = document.getElementById('searchBtn');
+const loader = document.getElementById('loader');
+const weatherCard = document.getElementById('weatherCard');
+const cityNameEl = document.getElementById('cityName');
+const tempEl = document.getElementById('temp');
+const descEl = document.getElementById('desc');
+const iconEl = document.getElementById('icon');
+const humidityEl = document.getElementById('humidity');
+const windEl = document.getElementById('wind');
+const sunriseEl = document.getElementById('sunrise');
+const sunsetEl = document.getElementById('sunset');
+const forecastEl = document.getElementById('forecast');
+const aqiTextEl = document.getElementById('aqiText');
+const toggleTempBtn = document.getElementById('toggleTempBtn');
+const modeToggle = document.getElementById('modeToggle');
+
+let currentTempC = null;
+let showingC = true;
+let currentCoords = null;
+
+function aqiLabelAndColor(aqi) {
+  switch (aqi) {
+    case 1: return { label: "Good (1)", color: "#2ecc71" };
+    case 2: return { label: "Fair (2)", color: "#f1c40f" };
+    case 3: return { label: "Moderate (3)", color: "#e67e22" };
+    case 4: return { label: "Poor (4)", color: "#e74c3c" };
+    case 5: return { label: "Very Poor (5)", color: "#8e44ad" };
+    default: return { label: "N/A", color: "#777" };
+  }
+}
+
+function countryCodeToFlag(countryCode) {
+  if (!countryCode) return '';
+  const codePoints = [...countryCode.toUpperCase()].map(c => 127397 + c.charCodeAt());
+  return String.fromCodePoint(...codePoints);
+}
+
+function formatTime(unix, timezoneOffsetSeconds) {
+  const localMs = (unix + (timezoneOffsetSeconds || 0)) * 1000;
+  const d = new Date(localMs);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function setBackgroundForWeather(main) {
+  document.body.style.backgroundImage = 'url("https://i.postimg.cc/65HQtJSH/beautiful-mountains.jpg")';
+}
+
+function showLoader(val) {
+  loader.style.display = val ? "block" : "none";
+}
+
+async function fetchWeatherFor(city) {
+  showLoader(true);
+  weatherCard.classList.add('hidden');
+  forecastEl.innerHTML = "";
+
+  try {
+    const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&units=metric&appid=${apiKey}`;
+    const res = await fetch(url);
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.message || "City not found");
+      showLoader(false);
+      return;
+    }
+
+    const { name, sys, main, weather, wind, coord, timezone } = data;
+    currentTempC = main.temp;
+    currentCoords = coord;
+
+    const flagEmoji = countryCodeToFlag(sys.country);
+    cityNameEl.innerHTML = `${name}, ${sys.country} ${flagEmoji}`;
+
+    tempEl.innerText = `${Math.round(currentTempC)}°C`;
+    descEl.innerText = weather[0].description;
+    humidityEl.innerText = main.humidity;
+    windEl.innerText = wind.speed;
+    iconEl.src = `https://openweathermap.org/img/wn/${weather[0].icon}@2x.png`;
+    sunriseEl.innerText = formatTime(sys.sunrise, timezone);
+    sunsetEl.innerText = formatTime(sys.sunset, timezone);
+
+    setBackgroundForWeather(weather[0].main);
+
+    const forecastURL = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&units=metric&appid=${apiKey}`;
+    const fRes = await fetch(forecastURL);
+    const fData = await fRes.json();
+    if (fRes.ok) populateForecast(fData);
+
+    if (coord && coord.lat != null && coord.lon != null) {
+      const aqiURL = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${coord.lat}&lon=${coord.lon}&appid=${apiKey}`;
+      const aqiRes = await fetch(aqiURL);
+      const aqiData = await aqiRes.json();
+      if (aqiRes.ok && aqiData.list && aqiData.list.length > 0) {
+        const aqiVal = aqiData.list[0].main.aqi;
+        const meta = aqiLabelAndColor(aqiVal);
+        aqiTextEl.innerText = meta.label;
+        aqiTextEl.style.background = meta.color;
+      } else {
+        aqiTextEl.innerText = "N/A";
+        aqiTextEl.style.background = "#777";
+      }
+    }
+
+    weatherCard.classList.remove('hidden');
+
+  } catch (err) {
+    console.error(err);
+    alert("Error fetching weather data.");
+  } finally {
+    showLoader(false);
+  }
+}
+
+function populateForecast(forecastData) {
+  forecastEl.innerHTML = "";
+  if (!forecastData || !forecastData.list) return;
+
+  const groups = {};
+  forecastData.list.forEach(item => {
+    const day = item.dt_txt.split(' ')[0];
+    if (!groups[day]) groups[day] = [];
+    groups[day].push(item);
+  });
+
+  const days = Object.keys(groups).slice(0, 5);
+  days.forEach(day => {
+    const items = groups[day];
+    let chosen = items.find(it => it.dt_txt.includes("12:00:00")) || items[0];
+    const date = new Date(chosen.dt_txt);
+    const weekday = date.toLocaleDateString(undefined, { weekday: 'short' });
+    const icon = chosen.weather[0].icon;
+    const t = Math.round(chosen.main.temp);
+
+    const div = document.createElement('div');
+    div.className = 'forecast-card';
+    div.innerHTML = `
+      <h6>${weekday}</h6>
+      <img src="https://openweathermap.org/img/wn/${icon}@2x.png" alt="">
+      <div style="font-weight:800; margin-top:8px;">${t}°C</div>
+    `;
+    forecastEl.appendChild(div);
+  });
+}
+
+toggleTempBtn.addEventListener('click', () => {
+  if (currentTempC === null) return;
+  if (showingC) {
+    const f = (currentTempC * 9/5) + 32;
+    tempEl.innerText = `${f.toFixed(1)}°F`;
+    showingC = false;
+  } else {
+    tempEl.innerText = `${Math.round(currentTempC)}°C`;
+    showingC = true;
+  }
+});
+
+searchBtn.addEventListener('click', () => {
+  const q = cityInput.value.trim();
+  if (q) fetchWeatherFor(q);
+});
+cityInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const q = cityInput.value.trim();
+    if (q) fetchWeatherFor(q);
+  }
+});
+
+function setMode(mode) {
+  if (mode === 'light') {
+    document.body.classList.remove('dark');
+    document.body.classList.add('light');
+    modeToggle.innerText = "Toggle Dark";
+  } else {
+    document.body.classList.remove('light');
+    document.body.classList.add('dark');
+    modeToggle.innerText = "Toggle Light";
+  }
+  localStorage.setItem('weather_mode', mode);
+}
+modeToggle.addEventListener('click', () => {
+  const mode = document.body.classList.contains('dark') ? 'light' : 'dark';
+  setMode(mode);
+});
+setMode(localStorage.getItem('weather_mode') || 'dark');
+
+</script>
+
+</body>
+</html>
